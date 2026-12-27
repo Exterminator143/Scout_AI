@@ -1,0 +1,24 @@
+# Environment / secrets
+.env
+*.env
+!.env.example
+
+# Python virtual environments
+.venv/
+venv/
+backend/venv/
+backend/source/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Agent caches & local dev database
+.cache/
+cache/
+backend/.local_db/
+
+# Build artifacts
+*.exe
+*.pdb

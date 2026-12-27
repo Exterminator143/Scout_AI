@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ScoutAI — Intelligent Interview Platform</title>
+<link rel="stylesheet" href="interview-theme.css" />
+</head>
+<body>
+<div class="stage-root">
+  <div class="scout-logo">
+    <svg viewBox="0 0 40 40" width="32" height="32">
+      <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M20 8 L28 32 M20 8 L12 32 M20 8 L20 32" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span class="scout-text">ScoutAI</span>
+  </div>
+
+  <div class="stage-header">
+    <div>
+      <div class="stage-eyebrow">Intelligent Recruitment Pipeline</div>
+      <div class="stage-title">Interview &amp; Evaluation</div>
+    </div>
+    <div class="status-pill" id="statusPill" data-state="idle">
+      <span class="status-dot"></span>
+      <span id="statusLabel">Ready</span>
+    </div>
+  </div>
+
+  <!-- Agent Pipeline Visualization -->
+  <div class="agent-pipeline">
+    <div class="pipeline-card" data-agent="1" id="card-agent1">
+      <div class="agent-badge">1</div>
+      <div class="agent-name">Job Parser</div>
+      <div class="agent-status" id="agent1-status">Ready</div>
+    </div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-card" data-agent="2" id="card-agent2">
+      <div class="agent-badge">2</div>
+      <div class="agent-name">Resume Screener</div>
+      <div class="agent-status" id="agent2-status">Ready</div>
+    </div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-card" data-agent="3" id="card-agent3">
+      <div class="agent-badge">3</div>
+      <div class="agent-name">Question Gen</div>
+      <div class="agent-status" id="agent3-status">Ready</div>
+    </div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-card" data-agent="4" id="card-agent4">
+      <div class="agent-badge">4</div>
+      <div class="agent-name">Outreach</div>
+      <div class="agent-status" id="agent4-status">Ready</div>
+    </div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-card active" data-agent="6" id="card-agent6">
+      <div class="agent-badge">6</div>
+      <div class="agent-name">Interviewer</div>
+      <div class="agent-status" id="agent6-status">Active</div>
+    </div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-card" data-agent="5" id="card-agent5">
+      <div class="agent-badge">5</div>
+      <div class="agent-name">Evaluator</div>
+      <div class="agent-status" id="agent5-status">Ready</div>
+    </div>
+  </div>
+
+  <!-- Connected Backend Workspace (Auth + Agents 1-4) -->
+  <div class="workspace-shell">
+    <!-- Auth & Connection Bar -->
+    <div class="workspace-panel" id="authPanel">
+      <div class="panel-header">
+        <div class="panel-title">
+          Company Session
+          <span class="panel-badge" id="backendHealthBadge">Checking backend...</span>
+        </div>
+        <div class="inline-actions">
+          <span id="authUserLabel" style="font-size:13px; color:var(--text-muted);">Not signed in</span>
+          <button class="btn btn-secondary btn-sm" id="demoLoginBtn">⚡ Quick Demo Sign-In</button>
+          <button class="btn btn-danger btn-sm" id="logoutBtn" style="display:none;">Sign Out</button>
+        </div>
+      </div>
+
+      <div id="authForms">
+        <div class="form-grid">
+          <input class="input-control" id="authCompanyInput" type="text" placeholder="Company Name (for registration)" />
+          <input class="input-control" id="authEmailInput" type="email" placeholder="Work Email" />
+          <input class="input-control" id="authPasswordInput" type="password" placeholder="Password (min 6 chars)" />
+        </div>
+        <div class="inline-actions">
+          <button class="btn btn-primary btn-sm" id="loginBtn">Sign In</button>
+          <button class="btn btn-secondary btn-sm" id="registerBtn">Register Company</button>
+        </div>
+      </div>
+      <div class="status-banner" id="authBanner"></div>
+    </div>
+
+    <!-- Agents 1, 2, 3, 4 Controls -->
+    <div class="pipeline-steps-grid">
+      <!-- Agent 1: Job Parser -->
+      <div class="workspace-panel">
+        <div class="panel-header">
+          <div class="panel-title">1. Job Description <span class="panel-badge">Agent 1</span></div>
+          <div class="inline-actions">
+            <button class="btn btn-secondary btn-sm" id="loadSampleJdBtn">Sample JD</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="existingJobSelect">Existing Jobs</label>
+          <select class="select-control" id="existingJobSelect">
+            <option value="">-- Create new or select a saved job --</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="jdTextInput">Job Description Text (or upload PDF/DOCX/TXT)</label>
+          <textarea class="textarea-control" id="jdTextInput" placeholder="Paste job description here..."></textarea>
+        </div>
+        <div class="inline-actions">
+          <input type="file" id="jdFileInput" accept=".pdf,.docx,.txt" style="font-size:12px; color:var(--text-muted); max-width:210px;" />
+          <button class="btn btn-primary btn-sm" id="parseJdBtn">Parse &amp; Save Job</button>
+        </div>
+        <div class="summary-box" id="jobSummaryBox" style="display:none;"></div>
+      </div>
+
+      <!-- Agent 2: Resume Screener -->
+      <div class="workspace-panel">
+        <div class="panel-header">
+          <div class="panel-title">2. Screen Candidate <span class="panel-badge">Agent 2</span></div>
+          <div class="inline-actions">
+            <button class="btn btn-secondary btn-sm" id="loadSampleResumeBtn">Sample Resume</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="existingCandidateSelect">Screened Candidates for Selected Job</label>
+          <select class="select-control" id="existingCandidateSelect">
+            <option value="">-- Screen new or select candidate --</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <input class="input-control" id="candidateNameInput" type="text" placeholder="Candidate Name (e.g. Jane Doe)" />
+          <input class="input-control" id="candidateEmailInput" type="email" placeholder="Candidate Email" />
+        </div>
+        <div class="field-group">
+          <textarea class="textarea-control" id="resumeTextInput" placeholder="Paste candidate resume text here..."></textarea>
+        </div>
+        <div class="inline-actions">
+          <input type="file" id="resumeFileInput" accept=".pdf,.docx,.txt" style="font-size:12px; color:var(--text-muted); max-width:210px;" />
+          <button class="btn btn-primary btn-sm" id="screenResumeBtn">Screen Resume</button>
+        </div>
+        <div class="summary-box" id="candidateSummaryBox" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- Agent 3 & Agent 4 Actions -->
+    <div class="workspace-panel" id="candidateActionsPanel" style="display:none;">
+      <div class="panel-header">
+        <div class="panel-title">3 &amp; 4. Interview Prep &amp; Outreach <span class="panel-badge" id="activeCandidateBadge">No Candidate</span></div>
+        <div class="inline-actions">
+          <label style="font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="quickThreeCheckbox" checked /> Ask first 3 questions (uncheck for all 8)
+          </label>
+          <button class="btn btn-primary btn-sm" id="generateQuestionsBtn">Generate Interview Questions (Agent 3)</button>
+          <button class="btn btn-secondary btn-sm" id="generateEmailBtn">Draft Invite Email (Agent 4)</button>
+        </div>
+      </div>
+      <div class="summary-box" id="emailPreviewBox" style="display:none;"></div>
+      <div class="status-banner" id="pipelineBanner"></div>
+    </div>
+  </div>
+
+  <!-- Agent 6: Interview Stage -->
+  <div id="mainCard">
+    <div class="stage-card interview-card">
+      <div class="progress-track" id="progressTrack"></div>
+
+      <div class="orb-wrap">
+        <div class="orb-glow" id="orbGlow" data-state="idle"></div>
+        <canvas class="orb-canvas" id="orbCanvas"></canvas>
+      </div>
+
+      <div class="question-meta" id="questionMeta">
+        <span class="question-number" id="questionNumber">Question 1 of 3</span>
+        <span class="question-category" id="questionCategory">Technical</span>
+      </div>
+
+      <div class="question-text" id="questionText">
+        Press <strong>Start Interview</strong> when you're ready — ScoutAI will ask questions tailored to the job requirements and candidate resume.
+      </div>
+
+      <div class="transcript-strip" id="transcriptStrip">
+        <span class="transcript-empty">🎤 Live transcript will appear here while you answer...</span>
+      </div>
+
+      <!-- Text Fallback Mode (always available when mic/Web Speech is unavailable or toggled) -->
+      <div class="text-fallback-box" id="textFallbackBox" style="display:none;">
+        <div class="field-label" style="margin-bottom:8px;">Written / Text Answer Mode</div>
+        <textarea class="textarea-control" id="textAnswerInput" placeholder="Type your answer to the current question here..."></textarea>
+        <div class="inline-actions" style="margin-top:10px;">
+          <button class="btn btn-primary btn-sm" id="submitTextAnswerBtn">Submit Answer &amp; Next →</button>
+        </div>
+      </div>
+
+      <div class="control-bar">
+        <button class="btn btn-primary" id="startBtn">
+          <span class="btn-icon">▶</span>
+          Start Voice Interview
+        </button>
+        <button class="btn btn-secondary" id="textModeBtn">
+          <span class="btn-icon">⌨</span>
+          Text Interview
+        </button>
+        <button class="btn btn-secondary" id="settingsBtn">
+          <span class="btn-icon">⚙</span>
+          Settings
+        </button>
+        <button class="btn btn-danger" id="cancelBtn">
+          <span class="btn-icon">✕</span>
+          Cancel
+        </button>
+      </div>
+
+      <div class="interview-tips">
+        <div class="tip">💡 <strong>Tip:</strong> Sign in above and run Agents 1–3 for live DB-backed screening, or press Start directly to try sample questions.</div>
+        <div class="tip">⏱️ <strong>Voice or Text:</strong> Use Voice Interview in Chrome/Edge, or Text Interview in any browser without a microphone.</div>
+        <div class="tip">✨ <strong>Evaluation:</strong> Completed answers are scored by Agent 5 on technical depth, clarity, and relevance.</div>
+      </div>
+    </div>
+
+    <div class="results-panel" id="resultsPanel" style="display:none;">
+      <div class="results-header">
+        <div class="results-heading">Interview Complete ✓</div>
+        <div class="results-subheading" id="resultsSubheading">Ready to evaluate with Agent 5...</div>
+      </div>
+      <div id="finalEvaluationBox" style="display:none;"></div>
+      <div id="resultsList" class="results-list"></div>
+      <div class="results-actions">
+        <button class="btn btn-primary" id="submitBtn">Evaluate with Agent 5</button>
+        <button class="btn btn-secondary" id="reviewBtn">Review Answers</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+  import { AIInterviewer } from "./AI_interviewer.js";
+  import { VoiceOrb } from "./voice_orb.js";
+
+  const DEFAULT_API_BASE = window.location.port === "5000" ? "" : "http://localhost:5000";
+  let apiBase = localStorage.getItem("scoutai_api_base") ?? DEFAULT_API_BASE;
+  let authToken = localStorage.getItem("scoutai_token") || "";
+  let currentCompany = null;
+  let activeJob = null;
+  let activeCandidate = null;
+  let activeQuestions = [
+    { question: "Walk me through how you designed the caching layer in your last backend project.", category: "technical" },
+    { question: "Tell me about a time you disagreed with a teammate's technical decision.", category: "behavioral" },
+    { question: "You mentioned you haven't worked with Kubernetes directly — how would you approach ramping up on it?", category: "gap_focused" },
+  ];
+
+  let interviewResults = [];
+  let textModeIndex = -1;
+  let textModeActive = false;
+
+  const el = (id) => document.getElementById(id);
+  const statusPill = el("statusPill");
+  const statusLabel = el("statusLabel");
+  const orbGlow = el("orbGlow");
+  const orbCanvas = el("orbCanvas");
+  const questionText = el("questionText");
+  const questionNumber = el("questionNumber");
+  const questionCategory = el("questionCategory");
+  const transcriptStrip = el("transcriptStrip");
+  const progressTrack = el("progressTrack");
+  const resultsPanel = el("resultsPanel");
+  const resultsList = el("resultsList");
+  const resultsSubheading = el("resultsSubheading");
+  const finalEvaluationBox = el("finalEvaluationBox");
+  const startBtn = el("startBtn");
+  const textModeBtn = el("textModeBtn");
+  const settingsBtn = el("settingsBtn");
+  const cancelBtn = el("cancelBtn");
+  const submitBtn = el("submitBtn");
+  const reviewBtn = el("reviewBtn");
+
+  const orb = new VoiceOrb(orbCanvas, { size: 200 });
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showBanner(elementId, message, type = "info") {
+    const box = el(elementId);
+    if (!box) return;
+    if (!message) {
+      box.className = "status-banner";
+      box.textContent = "";
+      return;
+    }
+    box.className = `status-banner visible ${type}`;
+    box.textContent = message;
+  }
+
+  async function apiRequest(path, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (authToken) {
+      headers["Authorization"] = `Bearer ${authToken}`;
+    }
+    if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"]) {
+      headers["Content-Type"] = "application/json";
+    }
+    const response = await fetch(`${apiBase}${path}`, { ...options, headers });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || `Request failed (${response.status})`);
+    }
+    return data;
+  }
+
+  function updateAgentStatus(agentId, status) {
+    const statusEl = el(`${agentId}-status`);
+    const card = el(`card-${agentId}`);
+    if (statusEl) {
+      statusEl.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+      statusEl.style.color =
+        status === "processing" ? "var(--accent-warning)" :
+        status === "complete" ? "var(--accent-success)" :
+        status === "error" ? "var(--accent-danger)" :
+        status === "active" ? "var(--accent-primary-light)" :
+        "var(--text-faint)";
+    }
+    if (card) {
+      card.classList.toggle("active", status === "active" || status === "processing");
+    }
+  }
+
+  function setStatus(state, label) {
+    statusPill.dataset.state = state;
+    statusLabel.textContent = label;
+    orbGlow.dataset.state = state;
+    orb.setState(state);
+  }
+
+  function rebuildProgressDots(questions) {
+    progressTrack.innerHTML = "";
+    questions.forEach((_, i) => {
+      const dot = document.createElement("div");
+      dot.className = "progress-dot";
+      dot.dataset.state = "pending";
+      dot.textContent = i + 1;
+      dot.id = `dot-${i}`;
+      progressTrack.appendChild(dot);
+    });
+  }
+
+  function setActiveDot(index) {
+    activeQuestions.forEach((_, i) => {
+      const dot = el(`dot-${i}`);
+      if (!dot) return;
+      if (i < index) dot.dataset.state = "done";
+      else if (i === index) dot.dataset.state = "active";
+      else dot.dataset.state = "pending";
+    });
+  }
+
+  function updateQuestionMeta(index) {
+    questionNumber.textContent = `Question ${index + 1} of ${activeQuestions.length}`;
+    const categoryMap = {
+      technical: "Technical",
+      behavioral: "Behavioral",
+      gap_focused: "Gap-Focused",
+    };
+    const cat = activeQuestions[index]?.category;
+    questionCategory.textContent = categoryMap[cat] || cat || "General";
+  }
+
+  function getSelectedQuestionsForInterview() {
+    const raw = activeCandidate?.interview_questions?.length
+      ? activeCandidate.interview_questions
+      : activeQuestions;
+    const limitThree = el("quickThreeCheckbox").checked;
+    return limitThree ? raw.slice(0, 3) : raw;
+  }
+
+  function loadQuestionsIntoStage(questions) {
+    activeQuestions = questions.map((q) => ({
+      question: q.question,
+      category: q.category || "technical",
+    }));
+    rebuildProgressDots(activeQuestions);
+    updateQuestionMeta(0);
+    questionText.innerHTML = `Press <strong>Start Voice Interview</strong> (or <strong>Text Interview</strong>) — ${activeQuestions.length} question(s) loaded.`;
+  }
+
+  // --- Health & Auth ---
+  async function checkBackendHealth() {
+    const badge = el("backendHealthBadge");
+    try {
+      const data = await apiRequest("/health");
+      badge.textContent = `API Online (${data.database})`;
+      badge.style.color = "#6ee7b7";
+    } catch (_) {
+      badge.textContent = "API Offline (Demo Mode)";
+      badge.style.color = "#fca5a5";
+    }
+  }
+
+  function setAuthSession(token, company) {
+    authToken = token || "";
+    currentCompany = company || null;
+    if (authToken) {
+      localStorage.setItem("scoutai_token", authToken);
+      el("authUserLabel").textContent = `${company.company_name} (${company.email})`;
+      el("authForms").style.display = "none";
+      el("logoutBtn").style.display = "inline-flex";
+      el("demoLoginBtn").style.display = "none";
+      loadSavedJobs();
+    } else {
+      localStorage.removeItem("scoutai_token");
+      el("authUserLabel").textContent = "Not signed in";
+      el("authForms").style.display = "block";
+      el("logoutBtn").style.display = "none";
+      el("demoLoginBtn").style.display = "inline-flex";
+    }
+  }
+
+  async function restoreSession() {
+    if (!authToken) return;
+    try {
+      const data = await apiRequest("/auth/me");
+      setAuthSession(authToken, data.company);
+    } catch (_) {
+      setAuthSession("", null);
+    }
+  }
+
+  el("demoLoginBtn").addEventListener("click", async () => {
+    try {
+      showBanner("authBanner", "Signing in to demo workspace...", "info");
+      const data = await apiRequest("/auth/demo", { method: "POST" });
+      setAuthSession(data.access_token, data.company);
+      showBanner("authBanner", `Signed in as ${data.company.company_name}`, "success");
+    } catch (err) {
+      showBanner("authBanner", err.message, "error");
+    }
+  });
+
+  el("loginBtn").addEventListener("click", async () => {
+    try {
+      const email = el("authEmailInput").value.trim();
+      const password = el("authPasswordInput").value;
+      const data = await apiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      setAuthSession(data.access_token, data.company);
+      showBanner("authBanner", "Signed in successfully.", "success");
+    } catch (err) {
+      showBanner("authBanner", err.message, "error");
+    }
+  });
+
+  el("registerBtn").addEventListener("click", async () => {
+    try {
+      const company_name = el("authCompanyInput").value.trim();
+      const email = el("authEmailInput").value.trim();
+      const password = el("authPasswordInput").value;
+      const data = await apiRequest("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ company_name, email, password }),
+      });
+      setAuthSession(data.access_token, data.company);
+      showBanner("authBanner", "Company registered and signed in!", "success");
+    } catch (err) {
+      showBanner("authBanner", err.message, "error");
+    }
+  });
+
+  el("logoutBtn").addEventListener("click", () => {
+    setAuthSession("", null);
+    activeJob = null;
+    activeCandidate = null;
+    el("jobSummaryBox").style.display = "none";
+    el("candidateSummaryBox").style.display = "none";
+    el("candidateActionsPanel").style.display = "none";
+    showBanner("authBanner", "Signed out.", "info");
+  });
+
+  // --- Agent 1: Jobs ---
+  async function loadSavedJobs() {
+    if (!authToken) return;
+    try {
+      const data = await apiRequest("/jobs/");
+      const select = el("existingJobSelect");
+      select.innerHTML = '<option value="">-- Create new or select a saved job --</option>';
+      data.jobs.forEach((job) => {
+        const opt = document.createElement("option");
+        opt.value = job._id;
+        opt.textContent = `${job.title} (${(job.required_skills || job.skills || []).length} skills)`;
+        opt.dataset.job = JSON.stringify(job);
+        select.appendChild(opt);
+      });
+    } catch (err) {
+      showBanner("pipelineBanner", err.message, "error");
+    }
+  }
+
+  function displayJob(job) {
+    activeJob = job;
+    updateAgentStatus("agent1", "complete");
+    const skills = job.required_skills || job.skills || [];
+    const box = el("jobSummaryBox");
+    box.style.display = "block";
+    box.innerHTML = `
+      <div><strong>${escapeHtml(job.title)}</strong> (${escapeHtml(job.experience_years || `${job.min_years_experience || 0}+ yrs`)})</div>
+      <div class="skill-chips">${skills.map((s) => `<span class="skill-chip">${escapeHtml(s)}</span>`).join("")}</div>
+    `;
+    loadCandidatesForJob(job._id);
+  }
+
+  el("existingJobSelect").addEventListener("change", (e) => {
+    const opt = e.target.selectedOptions[0];
+    if (opt && opt.dataset.job) {
+      displayJob(JSON.parse(opt.dataset.job));
+    }
+  });
+
+  el("loadSampleJdBtn").addEventListener("click", () => {
+    el("jdTextInput").value =
+      "We are hiring a Backend Engineer (Python) with 3+ years of experience in Python, FastAPI or Flask, PostgreSQL, Docker, REST API design, and Unit testing. Nice-to-have skills include AWS, LangChain, and Kubernetes. Responsibilities include designing scalable APIs, writing automated tests, and deploying containerized services.";
+  });
+
+  el("parseJdBtn").addEventListener("click", async () => {
+    if (!authToken) {
+      showBanner("authBanner", "Please sign in (or click Quick Demo Sign-In) first.", "error");
+      return;
+    }
+    const btn = el("parseJdBtn");
+    btn.disabled = true;
+    updateAgentStatus("agent1", "processing");
+    try {
+      const file = el("jdFileInput").files[0];
+      let data;
+      if (file) {
+        const form = new FormData();
+        form.append("file", file);
+        data = await apiRequest("/jobs/", { method: "POST", body: form });
+      } else {
+        const jd_text = el("jdTextInput").value.trim();
+        data = await apiRequest("/jobs/", { method: "POST", body: JSON.stringify({ jd_text }) });
+      }
+      displayJob(data.job);
+      await loadSavedJobs();
+      el("existingJobSelect").value = data.job._id;
+    } catch (err) {
+      updateAgentStatus("agent1", "error");
+      showBanner("authBanner", `Job Parser error: ${err.message}`, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // --- Agent 2: Candidates ---
+  async function loadCandidatesForJob(jobId) {
+    if (!authToken || !jobId) return;
+    try {
+      const data = await apiRequest(`/${jobId}/candidates`);
+      const select = el("existingCandidateSelect");
+      select.innerHTML = '<option value="">-- Screen new or select candidate --</option>';
+      data.candidates.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c._id;
+        opt.textContent = `${c.candidate_name} — ${c.match_score}/100 (${c.recommendation})`;
+        opt.dataset.candidate = JSON.stringify(c);
+        select.appendChild(opt);
+      });
+    } catch (err) {
+      showBanner("pipelineBanner", err.message, "error");
+    }
+  }
+
+  function displayCandidate(candidate) {
+    activeCandidate = candidate;
+    updateAgentStatus("agent2", "complete");
+    const scoreClass = candidate.match_score >= 70 ? "" : candidate.match_score >= 50 ? "warn" : "low";
+    const box = el("candidateSummaryBox");
+    box.style.display = "block";
+    box.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <strong>${escapeHtml(candidate.candidate_name)}</strong>
+        <span class="score-pill ${scoreClass}">${candidate.match_score}/100 · ${escapeHtml(candidate.recommendation)}</span>
+      </div>
+      <div style="margin-top:8px;">${escapeHtml(candidate.reasoning)}</div>
+      <div class="skill-chips">
+        ${(candidate.matched_skills || []).map((s) => `<span class="skill-chip matched">✓ ${escapeHtml(s)}</span>`).join("")}
+        ${(candidate.missing_skills || []).map((s) => `<span class="skill-chip missing">✕ ${escapeHtml(s)}</span>`).join("")}
+      </div>
+    `;
+    el("candidateActionsPanel").style.display = "block";
+    el("activeCandidateBadge").textContent = candidate.candidate_name;
+
+    if (candidate.interview_questions?.length) {
+      updateAgentStatus("agent3", "complete");
+      loadQuestionsIntoStage(getSelectedQuestionsForInterview());
+    }
+    if (candidate.generated_email) {
+      renderEmailPreview(candidate.generated_email);
+    }
+  }
+
+  el("existingCandidateSelect").addEventListener("change", (e) => {
+    const opt = e.target.selectedOptions[0];
+    if (opt && opt.dataset.candidate) {
+      displayCandidate(JSON.parse(opt.dataset.candidate));
+    }
+  });
+
+  el("loadSampleResumeBtn").addEventListener("click", () => {
+    el("candidateNameInput").value = "Jane Doe";
+    el("candidateEmailInput").value = "jane.doe@example.com";
+    el("resumeTextInput").value =
+      "Jane Doe - Software Engineer\n\nExperience:\n- Backend Engineer at Acme Corp (2021-2026): Built and maintained REST APIs using FastAPI and PostgreSQL, serving 2M+ requests/day. Wrote unit and integration tests with pytest, maintained >85% coverage. Containerized all services with Docker and deployed on AWS ECS.\n- Junior Developer at StartupX (2019-2021): Worked on internal tools in Python and Flask.\n\nSkills: Python, FastAPI, Flask, PostgreSQL, Docker, AWS, pytest, Git";
+  });
+
+  el("screenResumeBtn").addEventListener("click", async () => {
+    if (!authToken) {
+      showBanner("authBanner", "Please sign in first.", "error");
+      return;
+    }
+    if (!activeJob) {
+      showBanner("authBanner", "Parse or select a job in Step 1 first.", "error");
+      return;
+    }
+    const btn = el("screenResumeBtn");
+    btn.disabled = true;
+    updateAgentStatus("agent2", "processing");
+    try {
+      const name = el("candidateNameInput").value.trim() || "Candidate";
+      const email = el("candidateEmailInput").value.trim();
+      const file = el("resumeFileInput").files[0];
+      let data;
+      if (file) {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("candidate_name", name);
+        form.append("email", email);
+        data = await apiRequest(`/${activeJob._id}/candidates`, { method: "POST", body: form });
+      } else {
+        const resume_text = el("resumeTextInput").value.trim();
+        data = await apiRequest(`/${activeJob._id}/candidates`, {
+          method: "POST",
+          body: JSON.stringify({ candidate_name: name, email, resume_text }),
+        });
+      }
+      displayCandidate(data.candidate);
+      await loadCandidatesForJob(activeJob._id);
+      el("existingCandidateSelect").value = data.candidate._id;
+    } catch (err) {
+      updateAgentStatus("agent2", "error");
+      showBanner("authBanner", `Resume Screener error: ${err.message}`, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // --- Agent 3 & Agent 4 ---
+  el("quickThreeCheckbox").addEventListener("change", () => {
+    if (activeCandidate?.interview_questions?.length) {
+      loadQuestionsIntoStage(getSelectedQuestionsForInterview());
+    }
+  });
+
+  el("generateQuestionsBtn").addEventListener("click", async () => {
+    if (!activeCandidate) return;
+    const btn = el("generateQuestionsBtn");
+    btn.disabled = true;
+    updateAgentStatus("agent3", "processing");
+    showBanner("pipelineBanner", "Generating personalized questions with Agent 3...", "info");
+    try {
+      const data = await apiRequest(`/candidates/${activeCandidate._id}/questions`, { method: "POST" });
+      activeCandidate.interview_questions = data.questions;
+      updateAgentStatus("agent3", "complete");
+      loadQuestionsIntoStage(getSelectedQuestionsForInterview());
+      showBanner("pipelineBanner", `Generated ${data.questions.length} personalized questions and loaded them into Agent 6 below.`, "success");
+    } catch (err) {
+      updateAgentStatus("agent3", "error");
+      showBanner("pipelineBanner", err.message, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function renderEmailPreview(emailObj) {
+    const box = el("emailPreviewBox");
+    box.style.display = "block";
+    box.innerHTML = `
+      <div><strong>Subject:</strong> ${escapeHtml(emailObj.subject)}</div>
+      <pre style="white-space:pre-wrap; font-family:var(--font-ui); margin:10px 0;">${escapeHtml(emailObj.body)}</pre>
+      <div class="inline-actions">
+        <button class="btn btn-primary btn-sm" id="sendEmailBtn">Send via Resend</button>
+      </div>
+    `;
+    el("sendEmailBtn").addEventListener("click", async () => {
+      try {
+        updateAgentStatus("agent4", "processing");
+        const data = await apiRequest(`/candidates/${activeCandidate._id}/email/send`, {
+          method: "POST",
+          body: JSON.stringify({ email: activeCandidate.email || el("candidateEmailInput").value.trim() }),
+        });
+        if (data.result?.success) {
+          updateAgentStatus("agent4", "complete");
+          showBanner("pipelineBanner", "Invitation email sent successfully!", "success");
+        } else {
+          updateAgentStatus("agent4", "error");
+          showBanner("pipelineBanner", data.result?.error || "Email send failed", "error");
+        }
+      } catch (err) {
+        updateAgentStatus("agent4", "error");
+        showBanner("pipelineBanner", `Email send blocked: ${err.message}`, "error");
+      }
+    });
+  }
+
+  el("generateEmailBtn").addEventListener("click", async () => {
+    if (!activeCandidate) return;
+    const btn = el("generateEmailBtn");
+    btn.disabled = true;
+    updateAgentStatus("agent4", "processing");
+    showBanner("pipelineBanner", "Drafting shortlist email with Agent 4...", "info");
+    try {
+      const data = await apiRequest(`/candidates/${activeCandidate._id}/email/generate`, {
+        method: "POST",
+        body: JSON.stringify({
+          next_step: "an AI-assisted voice technical interview",
+          scheduling_link: window.location.href,
+          hiring_manager_name: currentCompany?.company_name || "Hiring Team",
+        }),
+      });
+      activeCandidate.generated_email = data.email;
+      renderEmailPreview(data.email);
+      updateAgentStatus("agent4", "complete");
+      showBanner("pipelineBanner", "Outreach email drafted! Review below.", "success");
+    } catch (err) {
+      updateAgentStatus("agent4", "error");
+      showBanner("pipelineBanner", err.message, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // --- Agent 6 & Agent 5 Integration ---
+  async function syncInterviewStartToBackend() {
+    if (!authToken || !activeCandidate) return;
+    try {
+      await apiRequest("/interview/session/start", {
+        method: "POST",
+        body: JSON.stringify({ candidate_id: activeCandidate._id }),
+      });
+    } catch (_) {
+      /* non-fatal if running unauthenticated sample mode */
+    }
+  }
+
+  async function syncTranscriptTurnToBackend(pair, index) {
+    if (!authToken || !activeCandidate) return;
+    try {
+      await apiRequest("/interview/session/transcribe", {
+        method: "POST",
+        body: JSON.stringify({
+          candidate_id: activeCandidate._id,
+          question_index: index,
+          question: pair.question,
+          transcribed_text: pair.answer_text || "",
+          category: pair.category || null,
+        }),
+      });
+    } catch (_) {
+      /* non-fatal */
+    }
+  }
+
+  function renderCapturedResults(results) {
+    setStatus("complete", "Interview complete ✓");
+    updateAgentStatus("agent6", "complete");
+    el("textFallbackBox").style.display = "none";
+    questionText.textContent = "✨ That's a wrap — your answers are ready for Agent 5 evaluation.";
+    activeQuestions.forEach((_, i) => {
+      const dot = el(`dot-${i}`);
+      if (dot) dot.dataset.state = "done";
+    });
+
+    resultsPanel.style.display = "block";
+    finalEvaluationBox.style.display = "none";
+    resultsList.innerHTML = "";
+    resultsSubheading.textContent = activeCandidate
+      ? "Evaluating your answers with Agent 5..."
+      : "Sample interview complete (sign in & screen a candidate to run live Agent 5 AI scoring).";
+
+    results.forEach((r, idx) => {
+      const card = document.createElement("div");
+      card.className = "result-item";
+      card.innerHTML = `
+        <div class="result-q">
+          <span style="color: var(--accent-primary);">Q${idx + 1}:</span> ${escapeHtml(r.question)}
+        </div>
+        <div class="result-a">
+          <strong>Your Answer:</strong><br>${escapeHtml(r.answer_text || "(no answer captured)")}
+        </div>
+      `;
+      resultsList.appendChild(card);
+    });
+
+    if (authToken && activeCandidate) {
+      runAgent5Evaluation(results);
+    }
+  }
+
+  async function runAgent5Evaluation(results) {
+    if (!authToken || !activeCandidate) {
+      alert("Sign in and select/screen a candidate above to run live Agent 5 backend evaluation.");
+      return;
+    }
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Evaluating...";
+    updateAgentStatus("agent5", "processing");
+    resultsSubheading.textContent = "Agent 5 is scoring your answers and synthesizing a recommendation...";
+
+    try {
+      const data = await apiRequest(`/candidates/${activeCandidate._id}/evaluate/finalize`, {
+        method: "POST",
+        body: JSON.stringify({ answers: results }),
+      });
+      const evalRes = data.final_evaluation;
+      updateAgentStatus("agent5", "complete");
+      resultsSubheading.textContent = "Agent 5 evaluation complete ✓";
+
+      const scoreClass = evalRes.overall_score >= 70 ? "" : evalRes.overall_score >= 50 ? "warn" : "low";
+      finalEvaluationBox.style.display = "block";
+      finalEvaluationBox.className = "eval-summary-card";
+      finalEvaluationBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <strong style="font-size:16px;">Agent 5 Final Verdict</strong>
+          <span class="score-pill ${scoreClass}">${evalRes.overall_score}/100 · ${escapeHtml(evalRes.overall_recommendation)}</span>
+        </div>
+        <div style="font-size:14px; color:var(--text-secondary); line-height:1.6;">${escapeHtml(evalRes.summary_reasoning)}</div>
+      `;
+
+      resultsList.innerHTML = "";
+      (evalRes.per_answer_results || []).forEach((item, idx) => {
+        const ans = results[idx]?.answer_text || "(no answer captured)";
+        const card = document.createElement("div");
+        card.className = "result-item";
+        card.innerHTML = `
+          <div class="result-q" style="display:flex; justify-content:space-between; gap:8px;">
+            <span><span style="color: var(--accent-primary);">Q${idx + 1}:</span> ${escapeHtml(item.question)}</span>
+            <span class="score-pill ${item.evaluation.score >= 70 ? "" : item.evaluation.score >= 50 ? "warn" : "low"}">${item.evaluation.score}/100</span>
+          </div>
+          <div class="result-a" style="margin-bottom:8px;"><strong>Answer:</strong> ${escapeHtml(ans)}</div>
+          <div style="font-size:13px; color:var(--text-muted);"><strong>Feedback:</strong> ${escapeHtml(item.evaluation.reasoning)}</div>
+        `;
+        resultsList.appendChild(card);
+      });
+
+      await apiRequest("/pipeline/notify", {
+        method: "POST",
+        body: JSON.stringify({
+          candidate_id: activeCandidate._id,
+          agent_id: "agent_5",
+          status: "evaluated",
+          message: `Score ${evalRes.overall_score}/100 (${evalRes.overall_recommendation})`,
+        }),
+      }).catch(() => {});
+    } catch (err) {
+      updateAgentStatus("agent5", "error");
+      resultsSubheading.textContent = `Evaluation failed: ${err.message}`;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Re-run Agent 5 Evaluation";
+    }
+  }
+
+  // Initialize progress dots
+  rebuildProgressDots(activeQuestions);
+
+  const voiceSupported = AIInterviewer.isSupported();
+  let interviewer = null;
+
+  if (!voiceSupported) {
+    startBtn.disabled = true;
+    startBtn.title = "Web Speech API is not supported in this browser; use Text Interview.";
+    transcriptStrip.innerHTML = '<span class="transcript-empty">⚠️ Browser voice recognition unavailable — click <strong>Text Interview</strong> to answer by typing.</span>';
+  } else {
+    interviewer = new AIInterviewer({
+      lang: "en-US",
+      rate: 0.95,
+      silenceTimeoutMs: 4500,
+      noSpeechTimeoutMs: 15000,
+      callbacks: {
+        onQuestionStart: (question, index) => {
+          setStatus("speaking", "AI speaking");
+          setActiveDot(index);
+          updateQuestionMeta(index);
+          questionText.textContent = question;
+          transcriptStrip.innerHTML = '<span class="transcript-empty">🎤 Waiting for your answer…</span>';
+        },
+        onSpeechBoundary: () => orb.pulseSpeaking(),
+        onListeningStart: () => {
+          setStatus("listening", "Listening");
+          orb.startMic();
+          transcriptStrip.innerHTML = '<span class="transcript-empty">🔴 Recording...</span>';
+        },
+        onInterimTranscript: (text) => {
+          if (text) {
+            transcriptStrip.innerHTML = `${escapeHtml(text)}<span class="cursor" style="color: var(--accent-success);">▌</span>`;
+          }
+        },
+        onAnswerCaptured: (answer, index) => {
+          interviewResults.push(answer);
+          syncTranscriptTurnToBackend(answer, index);
+        },
+        onError: (err) => {
+          setStatus("error", "Error");
+          questionText.textContent = `⚠️ Something went wrong: ${err.message}`;
+        },
+        onComplete: (results) => {
+          renderCapturedResults(results);
+        },
+      },
+    });
+  }
+
+  // Voice Interview Button
+  startBtn.addEventListener("click", async () => {
+    if (!interviewer) return;
+    textModeActive = false;
+    el("textFallbackBox").style.display = "none";
+    interviewResults = [];
+    startBtn.disabled = true;
+    textModeBtn.disabled = true;
+    resultsPanel.style.display = "none";
+    updateAgentStatus("agent6", "active");
+    await syncInterviewStartToBackend();
+    await interviewer.conductInterview(activeQuestions);
+    startBtn.disabled = false;
+    textModeBtn.disabled = false;
+  });
+
+  // Text Fallback Interview
+  function showTextQuestion(index) {
+    textModeIndex = index;
+    setStatus("listening", "Text Interview");
+    setActiveDot(index);
+    updateQuestionMeta(index);
+    questionText.textContent = activeQuestions[index].question;
+    el("textAnswerInput").value = "";
+    el("textAnswerInput").focus();
+    transcriptStrip.innerHTML = '<span class="transcript-empty">⌨️ Type your response below and click Submit Answer.</span>';
+  }
+
+  textModeBtn.addEventListener("click", async () => {
+    interviewer?.cancel();
+    textModeActive = true;
+    interviewResults = [];
+    resultsPanel.style.display = "none";
+    el("textFallbackBox").style.display = "block";
+    updateAgentStatus("agent6", "active");
+    await syncInterviewStartToBackend();
+    showTextQuestion(0);
+  });
+
+  el("submitTextAnswerBtn").addEventListener("click", async () => {
+    if (!textModeActive || textModeIndex < 0) return;
+    const answerText = el("textAnswerInput").value.trim();
+    const q = activeQuestions[textModeIndex];
+    const pair = {
+      question: q.question,
+      answer_text: answerText,
+      answer_type: "speech",
+      category: q.category || null,
+    };
+    interviewResults.push(pair);
+    await syncTranscriptTurnToBackend(pair, textModeIndex);
+
+    if (textModeIndex + 1 < activeQuestions.length) {
+      showTextQuestion(textModeIndex + 1);
+    } else {
+      textModeActive = false;
+      renderCapturedResults(interviewResults);
+    }
+  });
+
+  settingsBtn.addEventListener("click", () => {
+    const updated = prompt(
+      "Backend API URL (leave empty when served directly on port 5000):",
+      apiBase
+    );
+    if (updated !== null) {
+      apiBase = updated.trim().replace(/\/$/, "");
+      localStorage.setItem("scoutai_api_base", apiBase);
+      checkBackendHealth();
+    }
+  });
+
+  cancelBtn.addEventListener("click", () => {
+    interviewer?.cancel();
+    textModeActive = false;
+    textModeIndex = -1;
+    el("textFallbackBox").style.display = "none";
+    setStatus("idle", "Ready");
+    questionText.innerHTML = "Press <strong>Start Voice Interview</strong> (or <strong>Text Interview</strong>) when you're ready.";
+    resultsPanel.style.display = "none";
+    startBtn.disabled = !voiceSupported;
+    textModeBtn.disabled = false;
+  });
+
+  submitBtn.addEventListener("click", () => {
+    runAgent5Evaluation(interviewResults);
+  });
+
+  reviewBtn.addEventListener("click", () => {
+    resultsPanel.scrollIntoView({ behavior: "smooth" });
+  });
+
+  // Boot
+  checkBackendHealth();
+  restoreSession();
+</script>
+</body>
+</html>
